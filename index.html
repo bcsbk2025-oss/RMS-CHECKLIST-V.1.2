@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="th-TH">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RMS Checklist</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Noto+Sans+Thai:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* CSS เดิมของคุณทั้งหมด... */
+        :root { --bg: #0a0e1a; --surface: #111827; --accent: #00e5ff; --text: #f0f4ff; }
+        #passwordOverlay { position: fixed; inset: 0; background: var(--bg); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .pwd-card { background: var(--surface); padding: 40px 30px; border-radius: 24px; width: 100%; max-width: 360px; text-align: center; }
+        .page { padding: 20px; color: var(--text); }
+        input, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; }
+    </style>
+</head>
+<body class="dark">
+    <div class="grid-bg"></div>
+
+    <div id="passwordOverlay">
+        <div class="pwd-card">
+            <h2>System Access</h2>
+            <input type="text" id="userInput" placeholder="User Number (6XXXX)" inputmode="numeric">
+            <input type="password" id="passInput" placeholder="Password">
+            <button id="loginBtn" onclick="checkLogin()">LOGIN SYSTEM</button>
+        </div>
+    </div>
+
+    <div class="page">
+        <h1>RMS CHECKLIST FORM</h1>
+        <form id="rmsForm">
+            <label>วันที่:</label>
+            <input type="date" id="date" required>
+            
+            <label>ผู้จัดบันทึก:</label>
+            <input type="text" id="recorder" readonly> <label>Shop Number:</label>
+            <input type="number" id="shop_number" required>
+
+            <label>Energy (kWh):</label>
+            <input type="number" step="0.01" id="energy_kwh" required>
+
+            <button type="submit" style="background: var(--accent); color: #000;">SUBMIT DATA</button>
+        </form>
+    </div>
+
+    <script>
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby2ACwuWTcP7RFwvw-S0EWZ9eNnGboamw_2a0JGZG-EDebVMtUsn6klXAkiH_OaCvfg/exec";
+
+        // ฟังก์ชัน Login
+        async function checkLogin() {
+            const user = document.getElementById('userInput').value;
+            const pass = document.getElementById('passInput').value;
+            const btn = document.getElementById('loginBtn');
+
+            if (!user || !pass) { alert("กรุณากรอกข้อมูลให้ครบ"); return; }
+            btn.innerText = "AUTHENTICATING...";
+
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "check_login", user_input: user, pass_input: pass })
+                });
+                const result = await response.text();
+
+                if (result === "Success") {
+                    // เติมชื่อผู้บันทึกอัตโนมัติ
+                    document.getElementById('recorder').value = user;
+                    // ซ่อนหน้า Login
+                    const overlay = document.getElementById('passwordOverlay');
+                    overlay.style.opacity = "0";
+                    setTimeout(() => overlay.style.display = "none", 500);
+                } else {
+                    alert("รหัสผ่านไม่ถูกต้อง");
+                    btn.innerText = "LOGIN SYSTEM";
+                }
+            } catch (err) { alert("เชื่อมต่อไม่ได้"); btn.innerText = "LOGIN SYSTEM"; }
+        }
+
+        // ฟังก์ชันส่งข้อมูลฟอร์ม RMS
+        document.getElementById('rmsForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = {
+                date: document.getElementById('date').value,
+                recorder: document.getElementById('recorder').value,
+                shop_number: document.getElementById('shop_number').value,
+                energy_kwh: document.getElementById('energy_kwh').value
+                // เพิ่มข้อมูลอื่นๆ ให้ครบตามที่ส่งไปใน doPost
+            };
+
+            try {
+                const response = await fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify(formData) });
+                if (await response.text() === "Success") {
+                    alert("บันทึกข้อมูลลงแผ่น RMS เรียบร้อย!");
+                    e.target.reset();
+                }
+            } catch (err) { alert("ส่งข้อมูลไม่สำเร็จ"); }
+        });
+    </script>
+</body>
+</html>
